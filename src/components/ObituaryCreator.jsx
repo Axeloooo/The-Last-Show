@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+// Must match MAX_IMAGE_BYTES in functions/create-obituary/main.py
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
 function ObituaryCreator({ loading, changeVisibilityCreator, onAddObituary }) {
   const dt = new Date();
   dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
@@ -7,15 +10,23 @@ function ObituaryCreator({ loading, changeVisibilityCreator, onAddObituary }) {
   const [birthDate, setBirthDate] = useState("");
   const [deathDate, setDeathDate] = useState("");
   const [img, setImg] = useState(null);
+  const [accessCode, setAccessCode] = useState("");
 
   const onSubmit = (e) => {
     e.preventDefault();
-    onAddObituary(img, name, birthDate, deathDate);
+    onAddObituary(img, name, birthDate, deathDate, accessCode);
   };
 
   const handleImageChange = (e) => {
     if (e.target.files.length > 0) {
-      setImg(e.target.files[0]);
+      const file = e.target.files[0];
+      if (file.size > MAX_IMAGE_BYTES) {
+        alert("The image must be 4 MB or smaller.");
+        e.target.value = "";
+        setImg(null);
+        return;
+      }
+      setImg(file);
     }
   };
 
@@ -33,6 +44,7 @@ function ObituaryCreator({ loading, changeVisibilityCreator, onAddObituary }) {
           <input
             id="img-upload"
             type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
             required
             onChange={handleImageChange}
           />
@@ -66,6 +78,15 @@ function ObituaryCreator({ loading, changeVisibilityCreator, onAddObituary }) {
             required
           />
         </div>
+        <input
+          className="creator-name-input"
+          type="password"
+          placeholder="Access code"
+          autoComplete="off"
+          value={accessCode}
+          onChange={(e) => setAccessCode(e.target.value)}
+          required
+        />
         {loading ? (
           <button
             disabled={true}
