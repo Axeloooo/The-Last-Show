@@ -42,7 +42,13 @@ function App() {
     }
   }, []);
 
-  const onAddObituary = async (image, name, birthDate, deathDate) => {
+  const onAddObituary = async (
+    image,
+    name,
+    birthDate,
+    deathDate,
+    accessCode
+  ) => {
     const data = new FormData();
     data.append("image", image);
     data.append("name", name);
@@ -53,11 +59,15 @@ function App() {
     try {
       const res = await fetch(`${process.env.REACT_APP_PUT_LAMBDA_URL}`, {
         method: "PUT",
+        headers: {
+          "x-access-code": accessCode,
+        },
         body: data,
       });
 
       if (!res.ok) {
-        throw new Error(`An error occurred: ${res.statusText}`);
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `An error occurred: ${res.status}`);
       }
 
       const newObituaryObject = await res.json();
@@ -75,6 +85,7 @@ function App() {
       setObituaries((prevObituaries) => [...prevObituaries, newObituary]);
     } catch (error) {
       console.error("Error:", error);
+      alert(error.message);
     } finally {
       setLoading(false);
       changeVisibilityCreator();
